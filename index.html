@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>伍大厨木桶饭 - 随机点菜工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background-color: #f5f5f5;
+            padding: 0;
+            margin: 0;
+        }
+        /* 导航栏样式 */
+        .navbar {
+            background-color: #d32f2f;
+            padding: 15px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            gap: 20px;
+            padding: 0 20px;
+        }
+        .nav-item {
+            color: white;
+            text-decoration: none;
+            font-size: 18px;
+            padding: 8px 15px;
+            border-radius: 5px;
+            transition: background 0.3s;
+            cursor: pointer;
+        }
+        .nav-item:hover {
+            background-color: #b71c1c;
+        }
+        .nav-item.active {
+            background-color: #b71c1c;
+            font-weight: bold;
+        }
+        /* 内容容器样式 */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        /* 页面内容区域样式 */
+        .page-content {
+            display: none;
+        }
+        .page-content.active {
+            display: block;
+        }
+        /* 首页（点菜工具）样式 */
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: #555;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        /* 价格筛选样式 */
+        .price-filter {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        .price-filter h3 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 18px;
+        }
+        .price-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .price-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .price-item input {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .price-item label {
+            margin: 0;
+            cursor: pointer;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #randomBtn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        #randomBtn:hover {
+            background-color: #45a049;
+        }
+        #copyBtn {
+            background-color: #2196F3;
+            color: white;
+            display: none; /* 初始隐藏，选菜后显示 */
+        }
+        #copyBtn:hover {
+            background-color: #0b7dda;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            display: none; /* 初始隐藏，选菜后显示 */
+        }
+        .result p {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+        .total {
+            font-weight: bold;
+            color: #e63946;
+            font-size: 18px !important;
+            margin-top: 10px !important;
+        }
+        .tip {
+            color: #999;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        .filter-tip {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        /* 帮助/关于页面样式 */
+        .help-content, .about-content {
+            line-height: 1.8;
+            color: #333;
+        }
+        .help-content h2, .about-content h2 {
+            color: #d32f2f;
+            margin-bottom: 15px;
+            font-size: 22px;
+        }
+        .help-content p, .about-content p {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .help-content ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+        .help-content li {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <div class="navbar">
+        <div class="nav-container">
+            <div class="nav-item active" data-page="home">首页</div>
+            <div class="nav-item" data-page="help">帮助</div>
+            <div class="nav-item" data-page="about">关于</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 首页（原随机点菜工具） -->
+        <div class="page-content active" id="home-page">
+            <h1>伍大厨木桶饭 - 随机点菜工具</h1>
+            
+            <!-- 价格筛选区域 -->
+            <div class="price-filter">
+                <h3>🔍 选择价格区间（至少勾选1个）</h3>
+                <div class="price-checkboxes">
+                    <div class="price-item">
+                        <input type="checkbox" id="price10" value="10">
+                        <label for="price10">10元</label>
+                    </div>
+                    <div class="price-item">
+                        <input type="checkbox" id="price13" value="13" checked>
+                        <label for="price13">13元</label>
+                    </div>
+                    <div class="price-item">
+                        <input type="checkbox" id="price14" value="14" checked>
+                        <label for="price14">14元</label>
+                    </div>
+                    <div class="price-item">
+                        <input type="checkbox" id="price15" value="15" checked>
+                        <label for="price15">15元</label>
+                    </div>
+                    <div class="price-item">
+                        <input type="checkbox" id="price16" value="16">
+                        <label for="price16">16元</label>
+                    </div>
+                    <div class="price-item">
+                        <input type="checkbox" id="price17" value="17">
+                        <label for="price17">17元</label>
+                    </div>
+                    <div class="price-item">
+                        <input type="checkbox" id="price18" value="18">
+                        <label for="price18">18元</label>
+                    </div>
+                </div>
+                <p class="filter-tip">当前勾选价格的菜品总数：<span id="filteredDishNum">0</span> 道</p>
+            </div>
+            
+            <!-- 输入数量区域 -->
+            <div class="input-group">
+                <label for="dishCount">请输入要随机选的菜品数量：</label>
+                <input type="number" id="dishCount" min="1" placeholder="例如：3">
+            </div>
+            
+            <!-- 按钮区域 -->
+            <div class="btn-group">
+                <button id="randomBtn">随机点菜</button>
+                <button id="copyBtn">复制结果</button>
+            </div>
+            
+            <!-- 结果展示区域 -->
+            <div class="result" id="resultArea"></div>
+            
+            <p class="tip">提示：数量不能超过勾选价格对应的菜品总数</p>
+        </div>
+
+        <!-- 帮助页面 -->
+        <div class="page-content" id="help-page">
+            <div class="help-content">
+                <h2>使用帮助</h2>
+                <p>欢迎使用伍大厨木桶饭随机点菜工具，以下是详细的使用说明：</p>
+                <ul>
+                    <li><strong>价格筛选</strong>：页面默认勾选所有价格区间，您可取消不需要的价格（至少保留1个），筛选后会显示对应价格的菜品总数。</li>
+                    <li><strong>数量输入</strong>：在输入框中填写需要随机选择的菜品数量（需为大于等于1的数字），数量不能超过筛选后的菜品总数。</li>
+                    <li><strong>随机选菜</strong>：点击「随机点菜」按钮，系统会从筛选后的菜品中随机选出指定数量的菜品（不重复），并展示菜品名称、单价和总价。</li>
+                    <li><strong>复制结果</strong>：选菜完成后，点击「复制结果」按钮可将选中的菜品列表和总价复制到剪贴板，方便分享或记录。</li>
+                </ul>
+                <p>常见问题：</p>
+                <ul>
+                    <li>若提示「请至少勾选一个价格区间」：请勾选至少1个价格复选框后再尝试选菜。</li>
+                    <li>若复制失败：可手动选中结果区域的文字进行复制。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 关于页面 -->
+        <div class="page-content" id="about-page">
+            <div class="about-content">
+                <h2>关于本工具</h2>
+                <p>伍大厨木桶饭随机点菜工具是专为伍大厨木桶饭湘菜馆定制的便捷选菜小工具，旨在解决「选择困难症」的烦恼，帮助用户快速随机挑选心仪的菜品。</p>
+                <p>本工具收录了伍大厨木桶饭的全部菜品及对应价格，支持按价格筛选、随机选菜、结果复制等功能，操作简单，界面友好。</p>
+                <p>工具特点：</p>
+                <ul>
+                    <li>完整收录店铺所有菜品，价格与线下菜单保持一致；</li>
+                    <li>支持多价格区间筛选，满足不同预算需求；</li>
+                    <li>随机选菜无重复，确保菜品多样性；</li>
+                    <li>一键复制选菜结果，方便分享给同行伙伴。</li>
+                </ul>
+                <p>营业时间：11:00-21:00 | 外卖电话：186****9487</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 导航栏切换逻辑
+        const navItems = document.querySelectorAll('.nav-item');
+        const pageContents = document.querySelectorAll('.page-content');
+        
+        navItems.forEach(item => {
+            item.addEventListener('click', () => {
+                // 移除所有导航项的active状态
+                navItems.forEach(nav => nav.classList.remove('active'));
+                // 给当前点击的导航项添加active
+                item.classList.add('active');
+                
+                // 获取要显示的页面ID
+                const pageId = item.getAttribute('data-page') + '-page';
+                // 隐藏所有页面
+                pageContents.forEach(page => page.classList.remove('active'));
+                // 显示目标页面
+                document.getElementById(pageId).classList.add('active');
+            });
+        });
+
+        // 2. 伍大厨木桶饭完整菜单数据（按价格分类录入）
+        const menu = [
+            // 10元
+            { name: "手撕包菜饭", price: 10 },
+            { name: "酸辣大白菜饭", price: 10 },
+            { name: "酸辣土豆丝饭", price: 10 },
+            { name: "鸡蛋火腿炒饭", price: 10 },
+            // 12元（归到10元区不影响筛选，或可单独加复选框，这里按需求简化）
+            { name: "时令蔬菜饭", price: 12 },
+            // 13元
+            { name: "番茄炒蛋饭", price: 13 },
+            { name: "韭菜炒蛋饭", price: 13 },
+            { name: "青瓜炒蛋饭", price: 13 },
+            { name: "青椒炒蛋饭", price: 13 },
+            { name: "苦瓜炒蛋饭", price: 13 },
+            { name: "外婆菜炒蛋饭", price: 13 },
+            { name: "麻婆豆腐饭", price: 13 },
+            { name: "肉沫豆腐饭", price: 13 },
+            { name: "酸辣魔芋饭", price: 13 },
+            // 14元
+            { name: "腐竹炒肉饭", price: 14 },
+            { name: "香干炒肉饭", price: 14 },
+            { name: "花菜炒肉饭", price: 14 },
+            { name: "冬瓜炒肉饭", price: 14 },
+            { name: "虎皮青椒饭", price: 14 },
+            { name: "青瓜火腿饭", price: 14 },
+            { name: "白菜炒肉饭", price: 14 },
+            { name: "洋葱炒肉饭", price: 14 },
+            { name: "酸菜炒肉饭", price: 14 },
+            { name: "酸豆角炒肉饭", price: 14 },
+            { name: "土豆片/丝炒肉饭", price: 14 },
+            { name: "胡萝卜片/丝炒肉饭", price: 14 },
+            { name: "豆角茄子饭", price: 14 },
+            { name: "茄子炒肉饭", price: 14 },
+            { name: "咸鱼茄子饭", price: 14 },
+            { name: "咸蛋黄茄子饭", price: 14 },
+            { name: "莴笋炒肉饭", price: 14 },
+            { name: "蒜台炒肉饭", price: 14 },
+            { name: "香菇炒肉饭", price: 14 },
+            { name: "苦瓜炒肉饭", price: 14 },
+            { name: "小笋炒肉饭", price: 14 },
+            { name: "烟笋炒肉饭", price: 14 },
+            { name: "外婆菜炒肉饭", price: 14 },
+            { name: "金针菇炒肉饭", price: 14 },
+            { name: "四季豆炒肉饭", price: 14 },
+            { name: "长豆角炒肉饭", price: 14 },
+            { name: "干豆角炒肉饭", price: 14 },
+            { name: "农家小炒肉饭", price: 14 },
+            { name: "油豆腐炒肉饭", price: 14 },
+            // 15元
+            { name: "火腿炒蛋饭", price: 15 },
+            { name: "水蒸蛋饭", price: 15 },
+            { name: "香葱煎蛋饼饭", price: 15 },
+            { name: "红烧日本豆腐饭", price: 15 },
+            { name: "家常豆腐饭", price: 15 },
+            { name: "酸菜小笋炒肉饭", price: 15 },
+            { name: "酸辣鸡杂饭", price: 15 },
+            { name: "蒜台鸡杂饭", price: 15 },
+            { name: "辣子鸡饭", price: 15 },
+            { name: "香菇炒鸡饭", price: 15 },
+            { name: "土豆焖鸡饭", price: 15 },
+            { name: "青椒猪肝饭", price: 15 },
+            { name: "韭菜炒猪肝饭", price: 15 },
+            // 16元
+            { name: "农家一碗香饭", price: 16 },
+            { name: "拆骨肉油豆腐饭", price: 16 },
+            { name: "拆骨肉荷包蛋饭", price: 18 }, // 修正：图片里是18元
+            { name: "包菜回锅肉饭", price: 16 },
+            { name: "土豆回锅肉饭", price: 16 },
+            { name: "花菜回锅肉饭", price: 16 },
+            { name: "腐竹回锅肉饭", price: 16 },
+            { name: "香干回锅肉饭", price: 16 },
+            { name: "青椒回锅肉饭", price: 16 },
+            { name: "蒜台回锅肉饭", price: 16 },
+            { name: "四季豆回锅肉饭", price: 16 },
+            { name: "干豆角回锅肉饭", price: 16 },
+            { name: "外婆菜回锅肉饭", price: 16 },
+            { name: "油豆腐回锅肉饭", price: 16 },
+            { name: "青椒小鱼仔饭", price: 16 },
+            { name: "苦瓜小鱼仔饭", price: 16 },
+            { name: "虾米炒韭菜饭", price: 16 },
+            { name: "小鱼小虾饭", price: 16 },
+            { name: "青椒鱼块饭", price: 16 },
+            { name: "酸菜鱼块饭", price: 16 },
+            { name: "花菜炒腊肉饭", price: 16 },
+            { name: "小笋炒腊肉饭", price: 16 },
+            { name: "烟笋炒腊肉饭", price: 16 },
+            { name: "莴笋炒腊肉饭", price: 16 },
+            { name: "香干炒腊肉饭", price: 16 },
+            { name: "蒜台炒腊肉饭", price: 16 },
+            { name: "四季豆炒腊肉饭", price: 16 },
+            { name: "干豆角炒腊肉饭", price: 16 },
+            { name: "青椒猪耳饭", price: 16 },
+            { name: "蒜台猪耳饭", price: 16 },
+            { name: "青椒肥肠饭", price: 16 },
+            { name: "酸菜肥肠饭", price: 16 },
+            { name: "酸萝卜肥肠饭", price: 16 },
+            // 17元
+            { name: "青椒排骨饭", price: 17 },
+            { name: "土豆排骨饭", price: 17 },
+            { name: "腐竹排骨饭", price: 17 },
+            { name: "蒜台田鸡饭", price: 17 },
+            { name: "酸辣田鸡饭", price: 17 },
+            { name: "青椒猪肚饭", price: 17 },
+            { name: "酸菜猪肚饭", price: 17 },
+            { name: "酸萝卜猪肚饭", price: 17 },
+            // 18元
+            { name: "啤酒鸭饭", price: 18 },
+            { name: "永州血鸭饭", price: 18 },
+            { name: "水豆腐煮鱼饭", price: 18 },
+            { name: "水煮鱼片饭", price: 18 },
+            { name: "酸菜鱼片饭", price: 18 },
+            { name: "水煮肉片饭", price: 18 },
+            { name: "肉煮粉皮饭", price: 18 },
+            { name: "韭菜腰花饭", price: 18 },
+            { name: "酸菜红烧肉饭", price: 18 },
+            { name: "土豆红烧肉饭", price: 18 },
+            { name: "腐竹红烧肉饭", price: 18 },
+            { name: "油豆腐红烧肉饭", price: 18 },
+            { name: "干豆角红烧肉饭", price: 18 },
+            { name: "青椒牛肉饭", price: 18 },
+            { name: "芹菜牛肉饭", price: 18 },
+            { name: "野山椒牛肉饭", price: 18 },
+            { name: "小笋牛肉饭", price: 18 },
+            { name: "金针菇牛肉饭", price: 18 },
+            { name: "孜然牛肉饭", price: 18 },
+            { name: "酸菜牛肉饭", price: 18 },
+            { name: "酸萝卜牛肉饭", price: 18 }
+        ];
+
+        // 3. 获取DOM元素
+        const dishCountInput = document.getElementById('dishCount');
+        const randomBtn = document.getElementById('randomBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const resultArea = document.getElementById('resultArea');
+        const filteredDishNum = document.getElementById('filteredDishNum');
+        // 所有价格复选框
+        const priceCheckboxes = document.querySelectorAll('.price-filter input[type="checkbox"]');
+
+        // 4. 筛选选中价格的菜品
+        function getFilteredMenu() {
+            // 获取勾选的价格数组
+            const selectedPrices = Array.from(priceCheckboxes)
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => parseInt(checkbox.value));
+            
+            // 特殊处理12元（时令蔬菜饭）：勾选10元时包含
+            if (selectedPrices.includes(10)) {
+                selectedPrices.push(12);
+            }
+            
+            // 筛选菜品
+            const filteredMenu = menu.filter(dish => selectedPrices.includes(dish.price));
+            // 更新筛选后的菜品数量显示
+            filteredDishNum.textContent = filteredMenu.length;
+            return filteredMenu;
+        }
+
+        // 5. 监听价格复选框变化，实时更新筛选数量
+        priceCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', getFilteredMenu);
+        });
+
+        // 6. 随机选菜核心函数（基于筛选后的菜单）
+        function randomSelectDishes(count, filteredMenu) {
+            // 深拷贝筛选后的菜单，避免修改原数组
+            const menuCopy = [...filteredMenu];
+            const selectedDishes = [];
+            
+            // 确保选菜数量不超过筛选后的菜单总数
+            const realCount = Math.min(count, menuCopy.length);
+            
+            // 随机选菜（不重复）
+            for (let i = 0; i < realCount; i++) {
+                const randomIndex = Math.floor(Math.random() * menuCopy.length);
+                selectedDishes.push(menuCopy[randomIndex]);
+                menuCopy.splice(randomIndex, 1); // 移除已选菜品，避免重复
+            }
+            
+            // 计算总价
+            const totalPrice = selectedDishes.reduce((sum, dish) => sum + dish.price, 0);
+            
+            return { selectedDishes, totalPrice };
+        }
+
+        // 7. 绑定「随机点菜」按钮事件
+        randomBtn.addEventListener('click', () => {
+            // 1. 获取筛选后的菜单
+            const filteredMenu = getFilteredMenu();
+            
+            // 2. 校验是否勾选价格
+            if (filteredMenu.length === 0) {
+                alert('请至少勾选一个价格区间！');
+                return;
+            }
+            
+            // 3. 获取输入的数量并校验
+            const count = parseInt(dishCountInput.value);
+            if (isNaN(count) || count < 1) {
+                alert('请输入有效的数字（大于等于1）！');
+                return;
+            }
+            if (count > filteredMenu.length) {
+                alert(`菜品数量不能超过筛选后的总数（${filteredMenu.length}道），已自动调整为${filteredMenu.length}道！`);
+            }
+            
+            // 4. 执行随机选菜
+            const { selectedDishes, totalPrice } = randomSelectDishes(count, filteredMenu);
+            
+            // 5. 渲染结果到页面
+            let resultHtml = '<p>✅ 随机选中的菜品：</p>';
+            selectedDishes.forEach((dish, index) => {
+                resultHtml += `<p>${index + 1}. ${dish.name} - ¥${dish.price}</p>`;
+            });
+            resultHtml += `<p class="total">💰 总价：¥${totalPrice}</p>`;
+            
+            resultArea.innerHTML = resultHtml;
+            resultArea.style.display = 'block'; // 显示结果区域
+            copyBtn.style.display = 'block'; // 显示复制按钮
+            
+            // 把结果存到全局（方便复制）
+            window.selectedResult = `伍大厨木桶饭 - 随机选菜结果：
+${selectedDishes.map((dish, index) => `${index + 1}. ${dish.name} - ¥${dish.price}`).join('\n')}
+
+总价：¥${totalPrice}`;
+        });
+
+        // 8. 绑定「复制结果」按钮事件
+        copyBtn.addEventListener('click', () => {
+            // 复制到剪贴板
+            navigator.clipboard.writeText(window.selectedResult).then(() => {
+                alert('✅ 结果已成功复制到剪贴板！');
+            }).catch(() => {
+                alert('❌ 复制失败，请手动复制！');
+            });
+        });
+
+        // 初始化筛选数量显示（页面加载时自动计算全部勾选的菜品数）
+        getFilteredMenu();
+    </script>
+</body>
+</html>
